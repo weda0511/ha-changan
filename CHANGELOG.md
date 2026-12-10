@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.8.0（2026-12-10）
+
+- **新增剩余续航里程 / 剩余油量传感器**：`remainedOilMile`（km，`device_class: distance`）与 `remainingFuel`（%，`device_class: fuel`），与官方 App 车控页同源字段（App 源码显示 `remainedOilMile+"km"` / `remainingFuel+"%"`）。燃油车的电车续航字段（remainedPowerMile/remainPower）恒缺失，不生成实体。
+- **哨兵值清洗**：车熄火停放（T-Box 休眠）后云端对续航/油量返回 `-1 / 0 / 0.0` 哨兵值，集成清洗为 `unknown`（卡片显示 `--`），不显示假读数；油量 `0%` 在续航有效时保留为真读数。
+- 卡片总览新增「续航 / 油量」指标（v1.8.0）。
+
 ## v1.7.0（2026-12-10）
 
 - **修复控车「执行失败」误判**：轮询等待白名单漏了车端中间态 `Initialized`（已受理待执行），导致下发后第一次查询就被判失败。改为终态白名单——只有 `Completed` 成功、含 timeout/fail/error/cancel/reject 明确失败，其余（Initialized/Runing/Pending/未知）继续每 3 秒轮询，最长 90 秒。

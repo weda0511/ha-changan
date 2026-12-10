@@ -9,6 +9,36 @@ from .const import DOMAIN, SENSOR_FIELDS
 # 长安云端时间为北京时间
 CST = timezone(timedelta(hours=8))
 
+# 云端哨兵值：车熄火停放（T-Box 休眠）后续航/油量会回 -1 / 0 / 0.0，
+# 不是真实读数。App 自己也做同样处理（remainedOilMile > 0 ? x : 0）。
+# 清洗规则：< 0 一律视为无数据；remainingFuel 的 0 在续航同为哨兵时也不可信。
+_SENTINEL_MILE_FIELDS = {"remainedOilMile"}
+
+
+def _clean_sentinel(field, raw, car_data):
+    """把云端哨兵值清洗成 None（HA 显示 unknown，卡片显示 --）。"""
+    if raw is None:
+        return None
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return raw
+    if field in _SENTINEL_MILE_FIELDS:
+        return raw if v > 0 else None
+    if field == "remainingFuel":
+        mile = car_data.get("remainedOilMile")
+        try:
+            mile_v = float(mile) if mile is not None else None
+        except (TypeError, ValueError):
+            mile_v = None
+        if v < 0:
+            return None
+        if v == 0 and (mile_v is None or mile_v <= 0):
+            # 油量 0 且续航无效 → 同批休眠哨兵，不显示
+            return None
+        return raw
+    return raw
+
 
 def _parse_changan_time(value):
     """把长安车况里的更新时间转成 HA timestamp 可用的 datetime。"""
@@ -80,7 +110,7 @@ class ChanganSensor(CoordinatorEntity, SensorEntity):
                     break
         if self._is_timestamp:
             return _parse_changan_time(raw)
-        return raw
+        return _clean_sentinel(self._field, raw, self.coordinator.car_data or {})
 
     @property
     def extra_state_attributes(self):

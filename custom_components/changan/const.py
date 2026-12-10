@@ -45,6 +45,8 @@ SENSOR_FIELDS = [
     ("lng", "经度", "°", None),
     ("alti", "海拔", "m", None),
     ("speed", "车速", "km/h", None),
+    ("remainedOilMile", "剩余续航里程", "km", "distance"),
+    ("remainingFuel", "剩余油量", "%", "fuel"),
     ("lastUpdatedTime", "车况更新时间", None, "timestamp"),
 ]
 

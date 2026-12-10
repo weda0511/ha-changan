@@ -1,4 +1,4 @@
-/* 长安 CS75 2018 款 车况 / 控车卡片 v1.7.0
+/* 长安 CS75 2018 款 车况 / 控车卡片 v1.8.0
  * 纯原生 HTMLElement，不依赖 Lit/HACS。
  * 2D 车模 = 官方 s301-18 分层资源包（云端 getFileSource v1.0.5）：
  *   car1.png 全开剖视底图 + 四门/引擎盖/后备箱/天窗/车窗图层随实车状态切换
@@ -534,6 +534,8 @@ class ChanganControlCard extends HTMLElement {
     const temp = this._num("sensor", "che_nei_wen_du");
     const speed = this._num("sensor", "che_su");
     const alt = this._num("sensor", "hai_ba");
+    const rangeKm = this._num("sensor", "sheng_yu_xu_hang_li_cheng");
+    const fuelPct = this._num("sensor", "sheng_yu_you_liang");
     const upd = this._val("sensor", "che_kuang_geng_xin_shi_jian");
     const found = !!this._prefix;
     const pendingEngine = this._pending === "engine_on" || this._pending === "engine_off";
@@ -563,6 +565,12 @@ class ChanganControlCard extends HTMLElement {
           <span class="odo-unit">km</span>
         </div>
         <div class="metrics">
+          <div class="metric" data-entity-id="${this._escape(this._e("sensor", "sheng_yu_xu_hang_li_cheng"))}">
+            <ha-icon icon="mdi:map-marker-distance"></ha-icon><span>续航</span><b>${this._fmt(rangeKm, 0)} km</b>
+          </div>
+          <div class="metric" data-entity-id="${this._escape(this._e("sensor", "sheng_yu_you_liang"))}">
+            <ha-icon icon="mdi:fuel"></ha-icon><span>油量</span><b>${this._fmt(fuelPct, 0)} %</b>
+          </div>
           <div class="metric" data-entity-id="${this._escape(this._e("sensor", "che_nei_wen_du"))}">
             <ha-icon icon="mdi:thermometer"></ha-icon><span>车内</span><b>${this._fmt(temp)} °C</b>
           </div>
