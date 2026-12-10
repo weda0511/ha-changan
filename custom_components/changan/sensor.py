@@ -2,6 +2,7 @@
 from datetime import datetime, timezone, timedelta
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, SENSOR_FIELDS
@@ -13,6 +14,11 @@ CST = timezone(timedelta(hours=8))
 # 不是真实读数。App 自己也做同样处理（remainedOilMile > 0 ? x : 0）。
 # 清洗规则：< 0 一律视为无数据；remainingFuel 的 0 在续航同为哨兵时也不可信。
 _SENTINEL_MILE_FIELDS = {"remainedOilMile"}
+
+# 这两个字段车辆停放时云端只会回哨兵值，但油量/续航在停放期间物理上基本不变。
+# 一旦拿到过真实值就记住（含重启恢复），停放期继续显示上次有效值，
+# 属性 data_status 标记「车辆休眠」，避免卡片/实体出现空数字。
+_LAST_VALID_FIELDS = {"remainedOilMile", "remainingFuel"}
 
 
 def _clean_sentinel(field, raw, car_data):
@@ -83,7 +89,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(ents)
 
 
-class ChanganSensor(CoordinatorEntity, SensorEntity):
+class ChanganSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
     def __init__(self, coord, entry, field, name, unit, dc):
         super().__init__(coord)
         self._field = field
@@ -96,9 +102,28 @@ class ChanganSensor(CoordinatorEntity, SensorEntity):
         self._attr_native_unit_of_measurement = unit
         if dc:
             self._attr_device_class = dc
+        self._last_valid = None  # (value, value_time) — 仅 _LAST_VALID_FIELDS 用
 
-    @property
-    def native_value(self):
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        if self._field not in _LAST_VALID_FIELDS:
+            return
+        old = await self.async_get_last_state()
+        if old and old.attributes.get("last_valid_value") is not None:
+            self._last_valid = (
+                old.attributes.get("last_valid_value"),
+                old.attributes.get("last_valid_time"),
+            )
+
+    def _data_time(self):
+        cd = self.coordinator.car_data or {}
+        for k in ("lastUpdatedTime", "deviceTime", "gpsTime", "serverTime"):
+            if cd.get(k):
+                return str(cd[k])
+        return None
+
+    def _resolve(self):
+        """返回 (value, is_stale)。哨兵值期间回落到上次有效值（车辆停放油量不变）。"""
         raw = self.coordinator.car_data.get(self._field)
         if self._is_timestamp and raw is None:
             for alt in (
@@ -109,13 +134,34 @@ class ChanganSensor(CoordinatorEntity, SensorEntity):
                     raw = self.coordinator.car_data.get(alt)
                     break
         if self._is_timestamp:
-            return _parse_changan_time(raw)
-        return _clean_sentinel(self._field, raw, self.coordinator.car_data or {})
+            return _parse_changan_time(raw), False
+        cleaned = _clean_sentinel(self._field, raw, self.coordinator.car_data or {})
+        if self._field not in _LAST_VALID_FIELDS:
+            return cleaned, False
+        if cleaned is not None:
+            self._last_valid = (cleaned, self._data_time())
+            return cleaned, False
+        if self._last_valid is not None:
+            return self._last_valid[0], True
+        return None, False
+
+    @property
+    def native_value(self):
+        return self._resolve()[0]
 
     @property
     def extra_state_attributes(self):
+        value, stale = self._resolve()
+        attrs = {}
         err = getattr(self.coordinator, "last_error", None)
-        return {"last_error": err} if err else {}
+        if err:
+            attrs["last_error"] = err
+        if self._field in _LAST_VALID_FIELDS and self._last_valid is not None:
+            attrs["last_valid_value"] = self._last_valid[0]
+            attrs["last_valid_time"] = self._last_valid[1]
+        if stale:
+            attrs["data_status"] = "车辆休眠 · 显示上次有效值"
+        return attrs
 
 
 class ChanganControlResultSensor(CoordinatorEntity, SensorEntity):

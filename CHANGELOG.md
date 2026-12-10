@@ -1,5 +1,10 @@
 # 更新日志
 
+## v1.8.1（2026-12-10）
+
+- **续航/油量保留上次有效值**：车辆熄火休眠时云端只回哨兵值（`-1/0`），且油量/续航在停放期间物理上基本不变。集成现在记住最近一次真实读数（含 `RestoreEntity` 重启恢复），停放期继续显示上次值，属性带 `data_status="车辆休眠 · 显示上次有效值"` 和 `last_valid_value/last_valid_time`；从未拿到过真实值时仍为 `unknown`。
+- **卡片休眠提示**：续航/油量无数据时显示「车辆休眠」并加提示行（打火行驶后自动恢复），不再显示裸 `--`；显示上次值时带「休眠」小标（卡片 v1.8.1）。
+
 ## v1.8.0（2026-12-10）
 
 - **新增剩余续航里程 / 剩余油量传感器**：`remainedOilMile`（km，`device_class: distance`）与 `remainingFuel`（%，`device_class: fuel`），与官方 App 车控页同源字段（App 源码显示 `remainedOilMile+"km"` / `remainingFuel+"%"`）。燃油车的电车续航字段（remainedPowerMile/remainPower）恒缺失，不生成实体。

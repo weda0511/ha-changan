@@ -1,4 +1,4 @@
-/* 长安 CS75 2018 款 车况 / 控车卡片 v1.8.0
+/* 长安 CS75 2018 款 车况 / 控车卡片 v1.8.1
  * 纯原生 HTMLElement，不依赖 Lit/HACS。
  * 2D 车模 = 官方 s301-18 分层资源包（云端 getFileSource v1.0.5）：
  *   car1.png 全开剖视底图 + 四门/引擎盖/后备箱/天窗/车窗图层随实车状态切换
@@ -294,6 +294,16 @@ class ChanganControlCard extends HTMLElement {
     return v === null ? "--" : Number(v).toFixed(digits === undefined ? 1 : digits);
   }
 
+  /* 续航/油量：车辆停放时云端只回哨兵值（-1/0），传感器已回落到上次有效值
+     并打 data_status 标记；从未拿到过真实值时显示「车辆休眠」，不显示裸 -- */
+  _fuelDisplay(domain, suffix, unit, digits) {
+    const v = this._num(domain, suffix);
+    const s = this._state(domain, suffix);
+    const stale = !!(s && s.attributes && s.attributes.data_status);
+    if (v === null) return `<em class="dormant">车辆休眠</em>`;
+    return `${this._fmt(v, digits)} ${unit}${stale ? `<span class="stale-tag">休眠</span>` : ""}`;
+  }
+
   _timeText(raw) {
     if (!raw) return "--";
     const d = new Date(raw);
@@ -451,6 +461,9 @@ class ChanganControlCard extends HTMLElement {
           .metric ha-icon { --mdc-icon-size: 17px; color: var(--primary-color); }
           .metric span { color: var(--secondary-text-color); }
           .metric b { font-weight: 600; }
+          .metric b em.dormant { font-style: normal; color: var(--secondary-text-color); font-weight: 600; }
+          .metric b .stale-tag { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: rgba(127,127,127,.18); color: var(--secondary-text-color); margin-left: 4px; font-weight: 400; }
+          .dormant-hint { font-size: 11px; color: var(--secondary-text-color); margin: -4px 0 4px; }
           .badges { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
           .badge { flex: 1; min-width: 92px; display: flex; justify-content: space-between; align-items: center;
             padding: 7px 11px; border-radius: 8px; font-size: 12px; background: rgba(127,127,127,.09); }
@@ -566,10 +579,10 @@ class ChanganControlCard extends HTMLElement {
         </div>
         <div class="metrics">
           <div class="metric" data-entity-id="${this._escape(this._e("sensor", "sheng_yu_xu_hang_li_cheng"))}">
-            <ha-icon icon="mdi:map-marker-distance"></ha-icon><span>续航</span><b>${this._fmt(rangeKm, 0)} km</b>
+            <ha-icon icon="mdi:map-marker-distance"></ha-icon><span>续航</span><b>${this._fuelDisplay("sensor", "sheng_yu_xu_hang_li_cheng", "km", 0)}</b>
           </div>
           <div class="metric" data-entity-id="${this._escape(this._e("sensor", "sheng_yu_you_liang"))}">
-            <ha-icon icon="mdi:fuel"></ha-icon><span>油量</span><b>${this._fmt(fuelPct, 0)} %</b>
+            <ha-icon icon="mdi:fuel"></ha-icon><span>油量</span><b>${this._fuelDisplay("sensor", "sheng_yu_you_liang", "%", 0)}</b>
           </div>
           <div class="metric" data-entity-id="${this._escape(this._e("sensor", "che_nei_wen_du"))}">
             <ha-icon icon="mdi:thermometer"></ha-icon><span>车内</span><b>${this._fmt(temp)} °C</b>
@@ -582,6 +595,8 @@ class ChanganControlCard extends HTMLElement {
           </div>
         </div>
       </div>
+
+      ${rangeKm === null && fuelPct === null ? `<div class="dormant-hint">车辆熄火休眠中，云端暂无续航/油量数据 · 打火行驶后自动恢复</div>` : ""}
 
       ${this._statusBadges()}
 
