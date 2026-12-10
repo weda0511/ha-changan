@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 官方 App 版权素材（仅个人自用，不随仓库分发）
+www/car3d/
+www/carimg/
+www/s301-18/
+*.glb
+*.hdr
+*.wav
+*.mp3
+
+# 本机凭证 / 临时文件（可能含 token、手机号、验证码）
+login_result*.json
+base_config*.json
+raw_cardata*.json
+s301-18-pack/
+*.bin
+*.zip
+deploy_local.py
+*.bak*
+*.log
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.vscode/

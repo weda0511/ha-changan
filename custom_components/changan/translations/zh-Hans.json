@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "长安车联网",
+        "data": {
+          "phone": "手机号",
+          "host": "网关域名(默认 m.iov.changan.com.cn)",
+          "app_id": "vcs-app-id(默认 CHANGAN，引力域)"
+        }
+      },
+      "code": {
+        "title": "输入短信验证码",
+        "data": {
+          "code": "短信验证码"
+        }
+      },
+      "pin": {
+        "title": "控车码(可选)",
+        "data": {
+          "pin": "6 位控车码(可空，不填仅读车况)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "长安登录已过期",
+        "description": "账号 {phone} 的登录已失效。点击提交，向该手机号发送短信验证码以重新登录。实体和历史记录都会保留。",
+        "data": {}
+      },
+      "reauth_code": {
+        "title": "输入短信验证码",
+        "description": "输入发到 {phone} 的 6 位验证码。验证通过后会更新登录凭证并自动恢复车况。",
+        "data": {
+          "code": "短信验证码"
+        }
+      }
+    },
+    "error": {
+      "sms_failed": "发送短信失败",
+      "login_failed": "登录失败，验证码错误",
+      "no_car": "账号下未找到车辆"
+    },
+    "abort": {
+      "reauth_successful": "重新登录成功，车况已恢复",
+      "reauth_entry_missing": "找不到对应的集成条目，请删除后重新添加"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "选项",
+        "data": {
+          "scan_interval": "轮询间隔(秒)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "domain": "changan",
+  "name": "长安车联网 (Changan)",
+  "codeowners": ["@weda0511"],
+  "config_flow": true,
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0",
+  "documentation": "https://github.com/weda0511/ha-changan"
+}

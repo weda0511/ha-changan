@@ -1,0 +1,39 @@
+control:
+  name: 下发控车指令
+  description: >-
+    下发任意控车指令并立即返回「受理」结果（调用时带 return_response 可直接拿到）。
+    云端是异步执行：集成会按 requestId 每 3 秒查询 handleStatus，
+    最终结果写入「上次控车结果」实体并触发 changan_control_result 事件。
+  fields:
+    cmd:
+      name: 指令码
+      required: true
+      example: UnLockDoor
+      description: 见分析报告指令码表
+    pin:
+      name: 控车码
+      required: false
+      description: 留空则用配置里保存的控车码
+    label:
+      name: 指令名称
+      required: false
+      description: 显示在「上次控车结果」里的中文名，例如「解锁」
+      example: 解锁
+refresh:
+  name: 刷新车况
+  description: 立即拉取一次车况
+debug_dump:
+  name: 导出原始车况
+  description: 触发 changan_debug_dump 事件，内容为云端原始车况返回，供诊断用
+set_token:
+  name: 更新登录令牌
+  description: token 过期后写入新令牌并自动重载，无需删除重装集成
+  fields:
+    token:
+      name: 新令牌
+      required: true
+      description: 用短信验证码登录后拿到的 token
+    car_id:
+      name: 车辆 ID
+      required: false
+      description: 可选，车辆 ID 有变化时一并更新
